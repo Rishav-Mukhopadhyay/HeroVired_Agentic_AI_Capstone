@@ -1,0 +1,120 @@
+{
+  "entities": [
+    {
+      "name": "community-acquired pneumonia",
+      "kind": "Condition"
+    },
+    {
+      "name": "amoxicillin",
+      "kind": "Drug"
+    },
+    {
+      "name": "doxycycline",
+      "kind": "Drug"
+    },
+    {
+      "name": "macrolide",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "amoxicillin-clavulanate",
+      "kind": "Drug"
+    },
+    {
+      "name": "cephalosporin",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "fluoroquinolone",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "confusion",
+      "kind": "Symptom"
+    },
+    {
+      "name": "respiratory rate 30 or more",
+      "kind": "Symptom"
+    },
+    {
+      "name": "low blood pressure",
+      "kind": "Symptom"
+    },
+    {
+      "name": "low oxygen saturation",
+      "kind": "Symptom"
+    },
+    {
+      "name": "curb-65",
+      "kind": "Test"
+    }
+  ],
+  "relations": [
+    {
+      "source": "amoxicillin",
+      "relation": "FIRST_LINE_FOR",
+      "target": "community-acquired pneumonia",
+      "detail": "1 g three times daily"
+    },
+    {
+      "source": "doxycycline",
+      "relation": "FIRST_LINE_FOR",
+      "target": "community-acquired pneumonia",
+      "detail": "100 mg twice daily"
+    },
+    {
+      "source": "macrolide",
+      "relation": "FIRST_LINE_FOR",
+      "target": "community-acquired pneumonia",
+      "detail": "only where pneumococcal macrolide resistance is below 25%"
+    },
+    {
+      "source": "amoxicillin-clavulanate",
+      "relation": "FIRST_LINE_FOR",
+      "target": "community-acquired pneumonia",
+      "detail": "for patients with comorbidities"
+    },
+    {
+      "source": "cephalosporin",
+      "relation": "FIRST_LINE_FOR",
+      "target": "community-acquired pneumonia",
+      "detail": "combined with macrolide or doxycycline"
+    },
+    {
+      "source": "fluoroquinolone",
+      "relation": "FIRST_LINE_FOR",
+      "target": "community-acquired pneumonia",
+      "detail": "monotherapy"
+    },
+    {
+      "source": "confusion",
+      "relation": "RED_FLAG_FOR",
+      "target": "community-acquired pneumonia",
+      "detail": ""
+    },
+    {
+      "source": "respiratory rate 30 or more",
+      "relation": "RED_FLAG_FOR",
+      "target": "community-acquired pneumonia",
+      "detail": ""
+    },
+    {
+      "source": "low blood pressure",
+      "relation": "RED_FLAG_FOR",
+      "target": "community-acquired pneumonia",
+      "detail": ""
+    },
+    {
+      "source": "low oxygen saturation",
+      "relation": "RED_FLAG_FOR",
+      "target": "community-acquired pneumonia",
+      "detail": ""
+    },
+    {
+      "source": "community-acquired pneumonia",
+      "relation": "DIAGNOSED_BY",
+      "target": "curb-65",
+      "detail": ""
+    }
+  ]
+}

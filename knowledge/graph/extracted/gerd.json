@@ -1,0 +1,100 @@
+{
+  "entities": [
+    {
+      "name": "gastroesophageal reflux disease",
+      "kind": "Condition"
+    },
+    {
+      "name": "proton pump inhibitor",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "omeprazole",
+      "kind": "Drug"
+    },
+    {
+      "name": "clopidogrel",
+      "kind": "Drug"
+    },
+    {
+      "name": "dysphagia",
+      "kind": "Symptom"
+    },
+    {
+      "name": "unintentional weight loss",
+      "kind": "Symptom"
+    },
+    {
+      "name": "gi bleeding",
+      "kind": "Symptom"
+    },
+    {
+      "name": "anemia",
+      "kind": "Symptom"
+    },
+    {
+      "name": "persistent vomiting",
+      "kind": "Symptom"
+    },
+    {
+      "name": "endoscopy",
+      "kind": "Test"
+    }
+  ],
+  "relations": [
+    {
+      "source": "proton pump inhibitor",
+      "relation": "FIRST_LINE_FOR",
+      "target": "gastroesophageal reflux disease",
+      "detail": "8-week trial once-daily 30-60 minutes before meal"
+    },
+    {
+      "source": "omeprazole",
+      "relation": "BELONGS_TO",
+      "target": "proton pump inhibitor",
+      "detail": ""
+    },
+    {
+      "source": "omeprazole",
+      "relation": "INTERACTS_WITH",
+      "target": "clopidogrel",
+      "detail": ""
+    },
+    {
+      "source": "dysphagia",
+      "relation": "RED_FLAG_FOR",
+      "target": "gastroesophageal reflux disease",
+      "detail": ""
+    },
+    {
+      "source": "unintentional weight loss",
+      "relation": "RED_FLAG_FOR",
+      "target": "gastroesophageal reflux disease",
+      "detail": ""
+    },
+    {
+      "source": "gi bleeding",
+      "relation": "RED_FLAG_FOR",
+      "target": "gastroesophageal reflux disease",
+      "detail": ""
+    },
+    {
+      "source": "anemia",
+      "relation": "RED_FLAG_FOR",
+      "target": "gastroesophageal reflux disease",
+      "detail": ""
+    },
+    {
+      "source": "persistent vomiting",
+      "relation": "RED_FLAG_FOR",
+      "target": "gastroesophageal reflux disease",
+      "detail": ""
+    },
+    {
+      "source": "gastroesophageal reflux disease",
+      "relation": "DIAGNOSED_BY",
+      "target": "endoscopy",
+      "detail": ""
+    }
+  ]
+}

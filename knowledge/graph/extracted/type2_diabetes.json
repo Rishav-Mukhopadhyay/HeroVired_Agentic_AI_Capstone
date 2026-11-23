@@ -1,0 +1,168 @@
+{
+  "entities": [
+    {
+      "name": "type 2 diabetes",
+      "kind": "Condition"
+    },
+    {
+      "name": "hba1c",
+      "kind": "Test"
+    },
+    {
+      "name": "fasting glucose",
+      "kind": "Test"
+    },
+    {
+      "name": "oral glucose tolerance testing",
+      "kind": "Test"
+    },
+    {
+      "name": "hypoglycemia",
+      "kind": "Symptom"
+    },
+    {
+      "name": "metformin",
+      "kind": "Drug"
+    },
+    {
+      "name": "atherosclerotic cardiovascular disease",
+      "kind": "Condition"
+    },
+    {
+      "name": "heart failure",
+      "kind": "Condition"
+    },
+    {
+      "name": "chronic kidney disease",
+      "kind": "Condition"
+    },
+    {
+      "name": "sglt2 inhibitor",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "glp-1 receptor agonist",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "sulfonylurea",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "insulin",
+      "kind": "Drug"
+    },
+    {
+      "name": "kidney function",
+      "kind": "Test"
+    },
+    {
+      "name": "urine albumin",
+      "kind": "Test"
+    }
+  ],
+  "relations": [
+    {
+      "source": "type 2 diabetes",
+      "relation": "DIAGNOSED_BY",
+      "target": "hba1c",
+      "detail": ""
+    },
+    {
+      "source": "type 2 diabetes",
+      "relation": "DIAGNOSED_BY",
+      "target": "fasting glucose",
+      "detail": ""
+    },
+    {
+      "source": "type 2 diabetes",
+      "relation": "DIAGNOSED_BY",
+      "target": "oral glucose tolerance testing",
+      "detail": ""
+    },
+    {
+      "source": "metformin",
+      "relation": "FIRST_LINE_FOR",
+      "target": "type 2 diabetes",
+      "detail": ""
+    },
+    {
+      "source": "sglt2 inhibitor",
+      "relation": "FIRST_LINE_FOR",
+      "target": "atherosclerotic cardiovascular disease",
+      "detail": ""
+    },
+    {
+      "source": "sglt2 inhibitor",
+      "relation": "FIRST_LINE_FOR",
+      "target": "heart failure",
+      "detail": ""
+    },
+    {
+      "source": "sglt2 inhibitor",
+      "relation": "FIRST_LINE_FOR",
+      "target": "chronic kidney disease",
+      "detail": ""
+    },
+    {
+      "source": "glp-1 receptor agonist",
+      "relation": "FIRST_LINE_FOR",
+      "target": "atherosclerotic cardiovascular disease",
+      "detail": ""
+    },
+    {
+      "source": "glp-1 receptor agonist",
+      "relation": "FIRST_LINE_FOR",
+      "target": "heart failure",
+      "detail": ""
+    },
+    {
+      "source": "glp-1 receptor agonist",
+      "relation": "FIRST_LINE_FOR",
+      "target": "chronic kidney disease",
+      "detail": ""
+    },
+    {
+      "source": "metformin",
+      "relation": "CONTRAINDICATED_IN",
+      "target": "chronic kidney disease",
+      "detail": "egfr below 30"
+    },
+    {
+      "source": "metformin",
+      "relation": "USE_CAUTION_IN",
+      "target": "chronic kidney disease",
+      "detail": "egfr 30-45"
+    },
+    {
+      "source": "sulfonylurea",
+      "relation": "HAS_SYMPTOM",
+      "target": "hypoglycemia",
+      "detail": "can cause"
+    },
+    {
+      "source": "insulin",
+      "relation": "HAS_SYMPTOM",
+      "target": "hypoglycemia",
+      "detail": "can cause"
+    },
+    {
+      "source": "metformin",
+      "relation": "MONITORED_BY",
+      "target": "hba1c",
+      "detail": ""
+    },
+    {
+      "source": "metformin",
+      "relation": "MONITORED_BY",
+      "target": "kidney function",
+      "detail": ""
+    },
+    {
+      "source": "metformin",
+      "relation": "MONITORED_BY",
+      "target": "urine albumin",
+      "detail": ""
+    }
+  ]
+}

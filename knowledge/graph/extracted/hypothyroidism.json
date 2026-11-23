@@ -1,0 +1,96 @@
+{
+  "entities": [
+    {
+      "name": "hypothyroidism",
+      "kind": "Condition"
+    },
+    {
+      "name": "levothyroxine",
+      "kind": "Drug"
+    },
+    {
+      "name": "tsh",
+      "kind": "Test"
+    },
+    {
+      "name": "free t4",
+      "kind": "Test"
+    },
+    {
+      "name": "calcium",
+      "kind": "Drug"
+    },
+    {
+      "name": "iron",
+      "kind": "Drug"
+    },
+    {
+      "name": "proton pump inhibitor",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "atrial fibrillation",
+      "kind": "Condition"
+    },
+    {
+      "name": "bone loss",
+      "kind": "Condition"
+    }
+  ],
+  "relations": [
+    {
+      "source": "hypothyroidism",
+      "relation": "DIAGNOSED_BY",
+      "target": "tsh",
+      "detail": ""
+    },
+    {
+      "source": "hypothyroidism",
+      "relation": "DIAGNOSED_BY",
+      "target": "free t4",
+      "detail": ""
+    },
+    {
+      "source": "levothyroxine",
+      "relation": "FIRST_LINE_FOR",
+      "target": "hypothyroidism",
+      "detail": "1.6 mcg/kg/day"
+    },
+    {
+      "source": "levothyroxine",
+      "relation": "MONITORED_BY",
+      "target": "tsh",
+      "detail": ""
+    },
+    {
+      "source": "levothyroxine",
+      "relation": "INTERACTS_WITH",
+      "target": "calcium",
+      "detail": "reduce absorption"
+    },
+    {
+      "source": "levothyroxine",
+      "relation": "INTERACTS_WITH",
+      "target": "iron",
+      "detail": "reduce absorption"
+    },
+    {
+      "source": "levothyroxine",
+      "relation": "INTERACTS_WITH",
+      "target": "proton pump inhibitor",
+      "detail": "reduce absorption"
+    },
+    {
+      "source": "levothyroxine",
+      "relation": "USE_CAUTION_IN",
+      "target": "atrial fibrillation",
+      "detail": "over-replacement risks"
+    },
+    {
+      "source": "levothyroxine",
+      "relation": "USE_CAUTION_IN",
+      "target": "bone loss",
+      "detail": "over-replacement risks"
+    }
+  ]
+}

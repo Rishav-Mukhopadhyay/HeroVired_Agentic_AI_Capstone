@@ -1,0 +1,246 @@
+{
+  "entities": [
+    {
+      "name": "heart failure with reduced ejection fraction",
+      "kind": "Condition"
+    },
+    {
+      "name": "sacubitril-valsartan",
+      "kind": "Drug"
+    },
+    {
+      "name": "ace inhibitor",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "arb",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "beta-blocker",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "carvedilol",
+      "kind": "Drug"
+    },
+    {
+      "name": "metoprolol succinate",
+      "kind": "Drug"
+    },
+    {
+      "name": "bisoprolol",
+      "kind": "Drug"
+    },
+    {
+      "name": "spironolactone",
+      "kind": "Drug"
+    },
+    {
+      "name": "eplerenone",
+      "kind": "Drug"
+    },
+    {
+      "name": "sglt2 inhibitor",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "dapagliflozin",
+      "kind": "Drug"
+    },
+    {
+      "name": "empagliflozin",
+      "kind": "Drug"
+    },
+    {
+      "name": "loop diuretic",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "furosemide",
+      "kind": "Drug"
+    },
+    {
+      "name": "nsaid",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "diltiazem",
+      "kind": "Drug"
+    },
+    {
+      "name": "verapamil",
+      "kind": "Drug"
+    },
+    {
+      "name": "thiazolidinedione",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "potassium",
+      "kind": "Test"
+    },
+    {
+      "name": "kidney function",
+      "kind": "Test"
+    },
+    {
+      "name": "daily weight",
+      "kind": "Test"
+    },
+    {
+      "name": "rapid weight gain",
+      "kind": "Symptom"
+    },
+    {
+      "name": "shortness of breath",
+      "kind": "Symptom"
+    },
+    {
+      "name": "orthopnea",
+      "kind": "Symptom"
+    },
+    {
+      "name": "edema",
+      "kind": "Symptom"
+    },
+    {
+      "name": "decompensation",
+      "kind": "Condition"
+    }
+  ],
+  "relations": [
+    {
+      "source": "sacubitril-valsartan",
+      "relation": "FIRST_LINE_FOR",
+      "target": "heart failure with reduced ejection fraction",
+      "detail": ""
+    },
+    {
+      "source": "ace inhibitor",
+      "relation": "ALTERNATIVE_FOR",
+      "target": "heart failure with reduced ejection fraction",
+      "detail": ""
+    },
+    {
+      "source": "arb",
+      "relation": "ALTERNATIVE_FOR",
+      "target": "heart failure with reduced ejection fraction",
+      "detail": ""
+    },
+    {
+      "source": "beta-blocker",
+      "relation": "FIRST_LINE_FOR",
+      "target": "heart failure with reduced ejection fraction",
+      "detail": ""
+    },
+    {
+      "source": "carvedilol",
+      "relation": "BELONGS_TO",
+      "target": "beta-blocker",
+      "detail": ""
+    },
+    {
+      "source": "metoprolol succinate",
+      "relation": "BELONGS_TO",
+      "target": "beta-blocker",
+      "detail": ""
+    },
+    {
+      "source": "bisoprolol",
+      "relation": "BELONGS_TO",
+      "target": "beta-blocker",
+      "detail": ""
+    },
+    {
+      "source": "spironolactone",
+      "relation": "FIRST_LINE_FOR",
+      "target": "heart failure with reduced ejection fraction",
+      "detail": ""
+    },
+    {
+      "source": "eplerenone",
+      "relation": "FIRST_LINE_FOR",
+      "target": "heart failure with reduced ejection fraction",
+      "detail": ""
+    },
+    {
+      "source": "sglt2 inhibitor",
+      "relation": "FIRST_LINE_FOR",
+      "target": "heart failure with reduced ejection fraction",
+      "detail": ""
+    },
+    {
+      "source": "dapagliflozin",
+      "relation": "BELONGS_TO",
+      "target": "sglt2 inhibitor",
+      "detail": ""
+    },
+    {
+      "source": "empagliflozin",
+      "relation": "BELONGS_TO",
+      "target": "sglt2 inhibitor",
+      "detail": ""
+    },
+    {
+      "source": "loop diuretic",
+      "relation": "FIRST_LINE_FOR",
+      "target": "heart Failure with reduced ejection fraction",
+      "detail": "relieve congestion"
+    },
+    {
+      "source": "furosemide",
+      "relation": "BELONGS_TO",
+      "target": "loop diuretic",
+      "detail": ""
+    },
+    {
+      "source": "nsaid",
+      "relation": "CONTRAINDICATED_IN",
+      "target": "heart failure with reduced ejection fraction",
+      "detail": "can worsen heart failure"
+    },
+    {
+      "source": "diltiazem",
+      "relation": "CONTRAINDICATED_IN",
+      "target": "heart failure with reduced ejection fraction",
+      "detail": "can worsen heart failure"
+    },
+    {
+      "source": "verapamil",
+      "relation": "CONTRAINDICATED_IN",
+      "target": "heart failure with reduced ejection fraction",
+      "detail": "can worsen heart failure"
+    },
+    {
+      "source": "thiazolidinedione",
+      "relation": "CONTRAINDICATED_IN",
+      "target": "heart failure with reduced ejection fraction",
+      "detail": "can worsen heart failure"
+    },
+    {
+      "source": "rapid weight gain",
+      "relation": "RED_FLAG_FOR",
+      "target": "decompensation",
+      "detail": ""
+    },
+    {
+      "source": "shortness of breath",
+      "relation": "RED_FLAG_FOR",
+      "target": "decompensation",
+      "detail": ""
+    },
+    {
+      "source": "orthopnea",
+      "relation": "RED_FLAG_FOR",
+      "target": "decompensation",
+      "detail": ""
+    },
+    {
+      "source": "edema",
+      "relation": "RED_FLAG_FOR",
+      "target": "decompensation",
+      "detail": ""
+    }
+  ]
+}

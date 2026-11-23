@@ -1,0 +1,120 @@
+{
+  "entities": [
+    {
+      "name": "gout",
+      "kind": "Condition"
+    },
+    {
+      "name": "colchicine",
+      "kind": "Drug"
+    },
+    {
+      "name": "nsaid",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "glucocorticoid",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "allopurinol",
+      "kind": "Drug"
+    },
+    {
+      "name": "clarithromycin",
+      "kind": "Drug"
+    },
+    {
+      "name": "acute flare",
+      "kind": "Condition"
+    },
+    {
+      "name": "kidney function",
+      "kind": "Test"
+    },
+    {
+      "name": "serum urate",
+      "kind": "Test"
+    },
+    {
+      "name": "hla-b*58:01",
+      "kind": "Test"
+    },
+    {
+      "name": "chronic kidney disease",
+      "kind": "Condition"
+    },
+    {
+      "name": "kidney impairment",
+      "kind": "Condition"
+    },
+    {
+      "name": "significant kidney disease",
+      "kind": "Condition"
+    },
+    {
+      "name": "heart failure",
+      "kind": "Condition"
+    },
+    {
+      "name": "anticoagulant",
+      "kind": "DrugClass"
+    }
+  ],
+  "relations": [
+    {
+      "source": "colchicine",
+      "relation": "FIRST_LINE_FOR",
+      "target": "acute flare",
+      "detail": "1.2 mg then 0.6 mg one hour later"
+    },
+    {
+      "source": "nsaid",
+      "relation": "FIRST_LINE_FOR",
+      "target": "acute flare",
+      "detail": ""
+    },
+    {
+      "source": "glucocorticoid",
+      "relation": "FIRST_LINE_FOR",
+      "target": "acute flare",
+      "detail": ""
+    },
+    {
+      "source": "allopurinol",
+      "relation": "FIRST_LINE_FOR",
+      "target": "gout",
+      "detail": "start at 100 mg daily or less"
+    },
+    {
+      "source": "colchicine",
+      "relation": "USE_CAUTION_IN",
+      "target": "kidney impairment",
+      "detail": ""
+    },
+    {
+      "source": "colchicine",
+      "relation": "INTERACTS_WITH",
+      "target": "clarithromycin",
+      "detail": "strong cyp3a4 or p-glycoprotein inhibition"
+    },
+    {
+      "source": "nsaid",
+      "relation": "CONTRAINDICATED_IN",
+      "target": "significant kidney disease",
+      "detail": ""
+    },
+    {
+      "source": "nsaid",
+      "relation": "CONTRAINDICATED_IN",
+      "target": "heart failure",
+      "detail": ""
+    },
+    {
+      "source": "nsaid",
+      "relation": "INTERACTS_WITH",
+      "target": "anticoagulant",
+      "detail": ""
+    }
+  ]
+}

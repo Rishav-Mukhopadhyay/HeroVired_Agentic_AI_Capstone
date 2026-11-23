@@ -1,0 +1,120 @@
+{
+  "entities": [
+    {
+      "name": "osteoarthritis",
+      "kind": "Condition"
+    },
+    {
+      "name": "nsaid",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "chronic kidney disease",
+      "kind": "Condition"
+    },
+    {
+      "name": "heart failure",
+      "kind": "Condition"
+    },
+    {
+      "name": "uncontrolled hypertension",
+      "kind": "Condition"
+    },
+    {
+      "name": "gi bleeding",
+      "kind": "Condition"
+    },
+    {
+      "name": "anticoagulant",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "ssri",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "proton pump inhibitor",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "acetaminophen",
+      "kind": "Drug"
+    },
+    {
+      "name": "liver disease",
+      "kind": "Condition"
+    },
+    {
+      "name": "opioid",
+      "kind": "DrugClass"
+    }
+  ],
+  "relations": [
+    {
+      "source": "nsaid",
+      "relation": "FIRST_LINE_FOR",
+      "target": "osteoarthritis",
+      "detail": "topical for knee, lowest effective dose for oral"
+    },
+    {
+      "source": "nsaid",
+      "relation": "USE_CAUTION_IN",
+      "target": "chronic kidney disease",
+      "detail": ""
+    },
+    {
+      "source": "nsaid",
+      "relation": "USE_CAUTION_IN",
+      "target": "heart failure",
+      "detail": ""
+    },
+    {
+      "source": "nsaid",
+      "relation": "USE_CAUTION_IN",
+      "target": "uncontrolled hypertension",
+      "detail": ""
+    },
+    {
+      "source": "nsaid",
+      "relation": "USE_CAUTION_IN",
+      "target": "gi bleeding",
+      "detail": ""
+    },
+    {
+      "source": "nsaid",
+      "relation": "INTERACTS_WITH",
+      "target": "anticoagulant",
+      "detail": ""
+    },
+    {
+      "source": "nsaid",
+      "relation": "INTERACTS_WITH",
+      "target": "ssri",
+      "detail": ""
+    },
+    {
+      "source": "proton pump inhibitor",
+      "relation": "ALTERNATIVE_FOR",
+      "target": "gi bleeding",
+      "detail": "gi protection"
+    },
+    {
+      "source": "acetaminophen",
+      "relation": "ALTERNATIVE_FOR",
+      "target": "osteoarthritis",
+      "detail": "max 3-4g per day"
+    },
+    {
+      "source": "acetaminophen",
+      "relation": "USE_CAUTION_IN",
+      "target": "liver disease",
+      "detail": ""
+    },
+    {
+      "source": "opioid",
+      "relation": "CONTRAINDICATED_IN",
+      "target": "osteoarthritis",
+      "detail": ""
+    }
+  ]
+}

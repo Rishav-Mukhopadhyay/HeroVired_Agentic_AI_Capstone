@@ -64,6 +64,13 @@ def fake_tool(writes: list):
             return check_allergy(args["drug"], args["allergies"])  # real deterministic logic
         if tool == "check_drug_interactions":
             return {"findings": [], "labels_not_found": []}
+        if tool == "graph_drug_safety":
+            if args["drug"] == "phenazopyridine":
+                return {"findings": []}
+            return {"findings": [{"kind": "interaction", "patient_fact": "takes lisinopril",
+                                  "path": "sulfamethoxazole and trimethoprim -> trimethoprim -INTERACTS_WITH- "
+                                          "ace inhibitor -> lisinopril",
+                                  "detail": "hyperkalemia", "source": "hypertension.md"}]}
         writes.append((tool, args))
         return {"resourceType": tool, "id": str(len(writes))}
     return _fake
@@ -220,3 +227,13 @@ def test_approved_visit_is_remembered_and_recalled_next_time(graph):
     _, result = start(g, "visit2")
     memory = result["__interrupt__"][0].value["memory"]
     assert len(memory) == 1 and "Acute cystitis" in memory[0]["summary"]
+
+
+def test_graph_findings_add_caution_but_never_block(graph):
+    g, _, _ = graph
+    _, result = start(g, "graph")
+    rx = {r["medication"]: r for r in result["__interrupt__"][0].value["prescriptions"]}
+    assert any(n.startswith("GRAPH (interaction") and "hyperkalemia" in n for n in rx["Bactrim DS"]["safety_notes"])
+    assert rx["phenazopyridine"]["safety_status"] == "ok"
+    # nitrofurantoin alternative also has a graph caution in this fake, but stays offered (caution, not blocked)
+    assert [a["safety_status"] for a in rx["Bactrim DS"]["alternatives"]] == ["caution"]

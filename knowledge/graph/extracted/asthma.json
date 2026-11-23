@@ -1,0 +1,118 @@
+{
+  "entities": [
+    {
+      "name": "asthma",
+      "kind": "Condition"
+    },
+    {
+      "name": "inhaled corticosteroid",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "short-acting beta-agonist",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "formoterol",
+      "kind": "Drug"
+    },
+    {
+      "name": "prednisolone",
+      "kind": "Drug"
+    },
+    {
+      "name": "oral corticosteroid",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "difficulty speaking",
+      "kind": "Symptom"
+    },
+    {
+      "name": "use of accessory muscles",
+      "kind": "Symptom"
+    },
+    {
+      "name": "oxygen saturation below 92%",
+      "kind": "Symptom"
+    },
+    {
+      "name": "silent chest",
+      "kind": "Symptom"
+    },
+    {
+      "name": "drowsiness",
+      "kind": "Symptom"
+    },
+    {
+      "name": "beta-blocker",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "nsaid",
+      "kind": "DrugClass"
+    }
+  ],
+  "relations": [
+    {
+      "source": "inhaled corticosteroid",
+      "relation": "FIRST_LINE_FOR",
+      "target": "asthma",
+      "detail": ""
+    },
+    {
+      "source": "prednisolone",
+      "relation": "BELONGS_TO",
+      "target": "oral corticosteroid",
+      "detail": ""
+    },
+    {
+      "source": "oral corticosteroid",
+      "relation": "FIRST_LINE_FOR",
+      "target": "asthma",
+      "detail": "40-50 mg daily for 5-7 days"
+    },
+    {
+      "source": "difficulty speaking",
+      "relation": "RED_FLAG_FOR",
+      "target": "asthma",
+      "detail": ""
+    },
+    {
+      "source": "use of accessory muscles",
+      "relation": "RED_FLAG_FOR",
+      "target": "asthma",
+      "detail": ""
+    },
+    {
+      "source": "oxygen saturation below 92%",
+      "relation": "RED_FLAG_FOR",
+      "target": "asthma",
+      "detail": ""
+    },
+    {
+      "source": "silent chest",
+      "relation": "RED_FLAG_FOR",
+      "target": "asthma",
+      "detail": ""
+    },
+    {
+      "source": "drowsiness",
+      "relation": "RED_FLAG_FOR",
+      "target": "asthma",
+      "detail": ""
+    },
+    {
+      "source": "beta-blocker",
+      "relation": "CONTRAINDICATED_IN",
+      "target": "asthma",
+      "detail": ""
+    },
+    {
+      "source": "nsaid",
+      "relation": "CONTRAINDICATED_IN",
+      "target": "asthma",
+      "detail": ""
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "entities": [
+    {
+      "name": "acute low back pain",
+      "kind": "Condition"
+    },
+    {
+      "name": "subacute low back pain",
+      "kind": "Condition"
+    },
+    {
+      "name": "nsaid",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "skeletal muscle relaxant",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "urinary retention",
+      "kind": "Symptom"
+    },
+    {
+      "name": "incontinence",
+      "kind": "Symptom"
+    },
+    {
+      "name": "saddle anesthesia",
+      "kind": "Symptom"
+    },
+    {
+      "name": "progressive leg weakness",
+      "kind": "Symptom"
+    },
+    {
+      "name": "cauda equina syndrome",
+      "kind": "Condition"
+    },
+    {
+      "name": "fever",
+      "kind": "Symptom"
+    },
+    {
+      "name": "infection",
+      "kind": "Condition"
+    },
+    {
+      "name": "cancer",
+      "kind": "Condition"
+    },
+    {
+      "name": "unexplained weight loss",
+      "kind": "Symptom"
+    },
+    {
+      "name": "trauma",
+      "kind": "Condition"
+    }
+  ],
+  "relations": [
+    {
+      "source": "nsaid",
+      "relation": "ALTERNATIVE_FOR",
+      "target": "acute low back pain",
+      "detail": ""
+    },
+    {
+      "source": "skeletal muscle relaxant",
+      "relation": "ALTERNATIVE_FOR",
+      "target": "acute low back pain",
+      "detail": ""
+    },
+    {
+      "source": "urinary retention",
+      "relation": "RED_FLAG_FOR",
+      "target": "cauda equina syndrome",
+      "detail": ""
+    },
+    {
+      "source": "incontinence",
+      "relation": "RED_FLAG_FOR",
+      "target": "cauda equina syndrome",
+      "detail": ""
+    },
+    {
+      "source": "saddle anesthesia",
+      "relation": "RED_FLAG_FOR",
+      "target": "cauda equina syndrome",
+      "detail": ""
+    },
+    {
+      "source": "progressive leg weakness",
+      "relation": "RED_FLAG_FOR",
+      "target": "cauda equina syndrome",
+      "detail": ""
+    },
+    {
+      "source": "fever",
+      "relation": "RED_FLAG_FOR",
+      "target": "infection",
+      "detail": ""
+    },
+    {
+      "source": "unexplained weight loss",
+      "relation": "RED_FLAG_FOR",
+      "target": "cancer",
+      "detail": ""
+    }
+  ]
+}

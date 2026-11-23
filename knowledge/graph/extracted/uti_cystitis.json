@@ -1,0 +1,242 @@
+{
+  "entities": [
+    {
+      "name": "acute uncomplicated cystitis",
+      "kind": "Condition"
+    },
+    {
+      "name": "pyelonephritis",
+      "kind": "Condition"
+    },
+    {
+      "name": "nitrofurantoin",
+      "kind": "Drug"
+    },
+    {
+      "name": "trimethoprim-sulfamethoxazole",
+      "kind": "Drug"
+    },
+    {
+      "name": "fosfomycin",
+      "kind": "Drug"
+    },
+    {
+      "name": "sulfonamide",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "amoxicillin-clavulanate",
+      "kind": "Drug"
+    },
+    {
+      "name": "cefdinir",
+      "kind": "Drug"
+    },
+    {
+      "name": "cefpodoxime",
+      "kind": "Drug"
+    },
+    {
+      "name": "penicillin",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "cephalosporin",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "fluoroquinolone",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "phenazopyridine",
+      "kind": "Drug"
+    },
+    {
+      "name": "dysuria",
+      "kind": "Symptom"
+    },
+    {
+      "name": "urinary frequency",
+      "kind": "Symptom"
+    },
+    {
+      "name": "urinary urgency",
+      "kind": "Symptom"
+    },
+    {
+      "name": "suprapubic pain",
+      "kind": "Symptom"
+    },
+    {
+      "name": "fever",
+      "kind": "Symptom"
+    },
+    {
+      "name": "flank pain",
+      "kind": "Symptom"
+    },
+    {
+      "name": "nausea",
+      "kind": "Symptom"
+    },
+    {
+      "name": "vomiting",
+      "kind": "Symptom"
+    },
+    {
+      "name": "urine dipstick",
+      "kind": "Test"
+    },
+    {
+      "name": "urine culture",
+      "kind": "Test"
+    }
+  ],
+  "relations": [
+    {
+      "source": "acute uncomplicated cystitis",
+      "relation": "HAS_SYMPTOM",
+      "target": "dysuria",
+      "detail": ""
+    },
+    {
+      "source": "acute uncomplicated cystitis",
+      "relation": "HAS_SYMPTOM",
+      "target": "urinary frequency",
+      "detail": ""
+    },
+    {
+      "source": "acute uncomplicated cystitis",
+      "relation": "HAS_SYMPTOM",
+      "target": "urinary urgency",
+      "detail": ""
+    },
+    {
+      "source": "acute uncomplicated cystitis",
+      "relation": "HAS_SYMPTOM",
+      "target": "suprapubic pain",
+      "detail": ""
+    },
+    {
+      "source": "fever",
+      "relation": "RED_FLAG_FOR",
+      "target": "pyelonephritis",
+      "detail": ""
+    },
+    {
+      "source": "flank pain",
+      "relation": "RED_FLAG_FOR",
+      "target": "pyelonephritis",
+      "detail": ""
+    },
+    {
+      "source": "nausea",
+      "relation": "RED_FLAG_FOR",
+      "target": "pyelonephritis",
+      "detail": ""
+    },
+    {
+      "source": "vomiting",
+      "relation": "RED_FLAG_FOR",
+      "target": "pyelonephritis",
+      "detail": ""
+    },
+    {
+      "source": "acute uncomplicated cystitis",
+      "relation": "DIAGNOSED_BY",
+      "target": "urine dipstick",
+      "detail": ""
+    },
+    {
+      "source": "acute uncomplicated cystitis",
+      "relation": "DIAGNOSED_BY",
+      "target": "urine culture",
+      "detail": ""
+    },
+    {
+      "source": "nitrofurantoin",
+      "relation": "FIRST_LINE_FOR",
+      "target": "acute uncomplicated cystitis",
+      "detail": "100 mg orally twice daily for 5 days"
+    },
+    {
+      "source": "nitrofurantoin",
+      "relation": "CONTRAINDICATED_IN",
+      "target": "pyelonephritis",
+      "detail": "avoid when pyelonephritis suspected"
+    },
+    {
+      "source": "nitrofurantoin",
+      "relation": "USE_CAUTION_IN",
+      "target": "acute uncomplicated cystitis",
+      "detail": "avoid in significant renal impairment (creatinine clearance below 30 mL/min)"
+    },
+    {
+      "source": "trimethoprim-sulfamethoxazole",
+      "relation": "FIRST_LINE_FOR",
+      "target": "acute uncomplicated cystitis",
+      "detail": "160/800 mg twice daily for 3 days, only if local resistance below 20% and no sulfonamide allergy or recent use"
+    },
+    {
+      "source": "trimethoprim-sulfamethoxazole",
+      "relation": "BELONGS_TO",
+      "target": "sulfonamide",
+      "detail": ""
+    },
+    {
+      "source": "fosfomycin",
+      "relation": "FIRST_LINE_FOR",
+      "target": "acute uncomplicated cystitis",
+      "detail": "3 g single oral dose; slightly lower efficacy"
+    },
+    {
+      "source": "amoxicillin-clavulanate",
+      "relation": "ALTERNATIVE_FOR",
+      "target": "acute uncomplicated cystitis",
+      "detail": "3 to 7 days when first-line agents cannot be used; generally less effective"
+    },
+    {
+      "source": "cefdinir",
+      "relation": "ALTERNATIVE_FOR",
+      "target": "acute uncomplicated cystitis",
+      "detail": "3 to 7 days when first-line agents cannot be used; generally less effective"
+    },
+    {
+      "source": "cefpodoxime",
+      "relation": "ALTERNATIVE_FOR",
+      "target": "acute uncomplicated cystitis",
+      "detail": "3 to 7 days when first-line agents cannot be used; generally less effective"
+    },
+    {
+      "source": "amoxicillin-clavulanate",
+      "relation": "BELONGS_TO",
+      "target": "penicillin",
+      "detail": ""
+    },
+    {
+      "source": "cefdinir",
+      "relation": "BELONGS_TO",
+      "target": "cephalosporin",
+      "detail": ""
+    },
+    {
+      "source": "cefpodoxime",
+      "relation": "BELONGS_TO",
+      "target": "cephalosporin",
+      "detail": ""
+    },
+    {
+      "source": "fluoroquinolone",
+      "relation": "USE_CAUTION_IN",
+      "target": "acute uncomplicated cystitis",
+      "detail": "reserve for other infections due to adverse effects and resistance"
+    },
+    {
+      "source": "phenazopyridine",
+      "relation": "USE_CAUTION_IN",
+      "target": "dysuria",
+      "detail": "200 mg three times daily for up to 2 days for symptom relief only; does not treat infection"
+    }
+  ]
+}

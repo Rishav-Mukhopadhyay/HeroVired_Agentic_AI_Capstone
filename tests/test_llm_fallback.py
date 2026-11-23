@@ -61,3 +61,28 @@ def test_claude_request_does_not_send_temperature(monkeypatch):
     monkeypatch.setattr(llm.settings, "anthropic_api_key", "test-key")
     payload = llm.chat_model("claude")._get_request_payload([("user", "hi")])
     assert "temperature" not in payload
+
+
+def test_timeout_falls_back_to_next_model(monkeypatch):
+    """Regression: a read timeout (not an APIError) used to crash instead of falling back."""
+    class ReadTimeout(Exception):  # same name as the SDK's httpx exception
+        pass
+
+    def slow_first(prompt, schema, system, model, temperature):
+        if model == llm.model_chain()[0]:
+            raise ReadTimeout("The read operation timed out")
+        return PLAN
+
+    monkeypatch.setattr(llm, "_generate_structured_once", slow_first)
+    assert llm.generate_structured("x", WorkflowPlan) == PLAN
+    assert llm.last_model_used() == llm.model_chain()[1]
+
+
+def test_programming_errors_are_not_hidden_by_fallback(monkeypatch):
+    def broken(prompt, schema, system, model, temperature):
+        raise ValueError("additionalProperties is not supported")
+
+    monkeypatch.setattr(llm, "_generate_structured_once", broken)
+    import pytest
+    with pytest.raises(ValueError):
+        llm.generate_structured("x", WorkflowPlan)

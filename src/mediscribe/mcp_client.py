@@ -21,6 +21,7 @@ MCP_SERVERS = {
     "ehr": "mediscribe.mcp_servers.ehr_server",
     "terminology": "mediscribe.mcp_servers.terminology_server",
     "drugs": "mediscribe.mcp_servers.drug_server",
+    "knowledge": "mediscribe.mcp_servers.knowledge_server",
 }
 
 

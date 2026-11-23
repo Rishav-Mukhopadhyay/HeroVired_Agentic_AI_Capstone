@@ -1,0 +1,168 @@
+{
+  "entities": [
+    {
+      "name": "hypertension",
+      "kind": "Condition"
+    },
+    {
+      "name": "thiazide diuretic",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "ace inhibitor",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "arb",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "calcium channel blocker",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "potassium-sparing diuretic",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "potassium supplement",
+      "kind": "Drug"
+    },
+    {
+      "name": "trimethoprim",
+      "kind": "Drug"
+    },
+    {
+      "name": "nsaid",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "pregnancy",
+      "kind": "Condition"
+    },
+    {
+      "name": "potassium",
+      "kind": "Test"
+    },
+    {
+      "name": "creatinine",
+      "kind": "Test"
+    }
+  ],
+  "relations": [
+    {
+      "source": "thiazide diuretic",
+      "relation": "FIRST_LINE_FOR",
+      "target": "hypertension",
+      "detail": ""
+    },
+    {
+      "source": "ace inhibitor",
+      "relation": "FIRST_LINE_FOR",
+      "target": "hypertension",
+      "detail": ""
+    },
+    {
+      "source": "arb",
+      "relation": "FIRST_LINE_FOR",
+      "target": "hypertension",
+      "detail": ""
+    },
+    {
+      "source": "calcium channel blocker",
+      "relation": "FIRST_LINE_FOR",
+      "target": "hypertension",
+      "detail": ""
+    },
+    {
+      "source": "ace inhibitor",
+      "relation": "INTERACTS_WITH",
+      "target": "arb",
+      "detail": "do not combine"
+    },
+    {
+      "source": "ace inhibitor",
+      "relation": "MONITORED_BY",
+      "target": "potassium",
+      "detail": ""
+    },
+    {
+      "source": "ace inhibitor",
+      "relation": "MONITORED_BY",
+      "target": "creatinine",
+      "detail": ""
+    },
+    {
+      "source": "arb",
+      "relation": "MONITORED_BY",
+      "target": "potassium",
+      "detail": ""
+    },
+    {
+      "source": "arb",
+      "relation": "MONITORED_BY",
+      "target": "creatinine",
+      "detail": ""
+    },
+    {
+      "source": "ace inhibitor",
+      "relation": "INTERACTS_WITH",
+      "target": "potassium-sparing diuretic",
+      "detail": "raise potassium"
+    },
+    {
+      "source": "arb",
+      "relation": "INTERACTS_WITH",
+      "target": "potassium-sparing diuretic",
+      "detail": "raise potassium"
+    },
+    {
+      "source": "ace inhibitor",
+      "relation": "INTERACTS_WITH",
+      "target": "potassium supplement",
+      "detail": "raise potassium"
+    },
+    {
+      "source": "arb",
+      "relation": "INTERACTS_WITH",
+      "target": "potassium supplement",
+      "detail": "raise potassium"
+    },
+    {
+      "source": "ace inhibitor",
+      "relation": "INTERACTS_WITH",
+      "target": "trimethoprim",
+      "detail": "raise potassium"
+    },
+    {
+      "source": "arb",
+      "relation": "INTERACTS_WITH",
+      "target": "trimethoprim",
+      "detail": "raise potassium"
+    },
+    {
+      "source": "ace inhibitor",
+      "relation": "CONTRAINDICATED_IN",
+      "target": "pregnancy",
+      "detail": ""
+    },
+    {
+      "source": "arb",
+      "relation": "CONTRAINDICATED_IN",
+      "target": "pregnancy",
+      "detail": ""
+    },
+    {
+      "source": "nsaid",
+      "relation": "INTERACTS_WITH",
+      "target": "ace inhibitor",
+      "detail": "raise blood pressure and reduce kidney function"
+    },
+    {
+      "source": "nsaid",
+      "relation": "INTERACTS_WITH",
+      "target": "arb",
+      "detail": "raise blood pressure and reduce kidney function"
+    }
+  ]
+}

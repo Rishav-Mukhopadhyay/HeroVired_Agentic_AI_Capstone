@@ -1,0 +1,196 @@
+{
+  "entities": [
+    {
+      "name": "atrial fibrillation",
+      "kind": "Condition"
+    },
+    {
+      "name": "stroke",
+      "kind": "Condition"
+    },
+    {
+      "name": "doac",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "apixaban",
+      "kind": "Drug"
+    },
+    {
+      "name": "rivaroxaban",
+      "kind": "Drug"
+    },
+    {
+      "name": "dabigatran",
+      "kind": "Drug"
+    },
+    {
+      "name": "edoxaban",
+      "kind": "Drug"
+    },
+    {
+      "name": "warfarin",
+      "kind": "Drug"
+    },
+    {
+      "name": "mechanical heart valve",
+      "kind": "Condition"
+    },
+    {
+      "name": "mitral stenosis",
+      "kind": "Condition"
+    },
+    {
+      "name": "trimethoprim-sulfamethoxazole",
+      "kind": "Drug"
+    },
+    {
+      "name": "metronidazole",
+      "kind": "Drug"
+    },
+    {
+      "name": "fluconazole",
+      "kind": "Drug"
+    },
+    {
+      "name": "inr",
+      "kind": "Test"
+    },
+    {
+      "name": "nsaid",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "antiplatelet drug",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "beta-blocker",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "calcium channel blocker",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "hfref",
+      "kind": "Condition"
+    }
+  ],
+  "relations": [
+    {
+      "source": "apixaban",
+      "relation": "BELONGS_TO",
+      "target": "doac",
+      "detail": ""
+    },
+    {
+      "source": "rivaroxaban",
+      "relation": "BELONGS_TO",
+      "target": "doac",
+      "detail": ""
+    },
+    {
+      "source": "dabigatran",
+      "relation": "BELONGS_TO",
+      "target": "doac",
+      "detail": ""
+    },
+    {
+      "source": "edoxaban",
+      "relation": "BELONGS_TO",
+      "target": "doac",
+      "detail": ""
+    },
+    {
+      "source": "doac",
+      "relation": "FIRST_LINE_FOR",
+      "target": "atrial fibrillation",
+      "detail": ""
+    },
+    {
+      "source": "warfarin",
+      "relation": "ALTERNATIVE_FOR",
+      "target": "atrial fibrillation",
+      "detail": ""
+    },
+    {
+      "source": "warfarin",
+      "relation": "FIRST_LINE_FOR",
+      "target": "mechanical heart valve",
+      "detail": ""
+    },
+    {
+      "source": "warfarin",
+      "relation": "FIRST_LINE_FOR",
+      "target": "mitral stenosis",
+      "detail": ""
+    },
+    {
+      "source": "trimethoprim-sulfamethoxazole",
+      "relation": "INTERACTS_WITH",
+      "target": "warfarin",
+      "detail": "increases warfarin effect and bleeding risk"
+    },
+    {
+      "source": "metronidazole",
+      "relation": "INTERACTS_WITH",
+      "target": "warfarin",
+      "detail": "increases warfarin effect and bleeding risk"
+    },
+    {
+      "source": "fluconazole",
+      "relation": "INTERACTS_WITH",
+      "target": "warfarin",
+      "detail": "increases warfarin effect and bleeding risk"
+    },
+    {
+      "source": "warfarin",
+      "relation": "MONITORED_BY",
+      "target": "inr",
+      "detail": ""
+    },
+    {
+      "source": "nsaid",
+      "relation": "INTERACTS_WITH",
+      "target": "warfarin",
+      "detail": "adds bleeding risk"
+    },
+    {
+      "source": "antiplatelet drug",
+      "relation": "INTERACTS_WITH",
+      "target": "warfarin",
+      "detail": "adds bleeding risk"
+    },
+    {
+      "source": "nsaid",
+      "relation": "INTERACTS_WITH",
+      "target": "doac",
+      "detail": "adds bleeding risk"
+    },
+    {
+      "source": "antiplatelet drug",
+      "relation": "INTERACTS_WITH",
+      "target": "doac",
+      "detail": "adds bleeding risk"
+    },
+    {
+      "source": "beta-blocker",
+      "relation": "FIRST_LINE_FOR",
+      "target": "atrial fibrillation",
+      "detail": ""
+    },
+    {
+      "source": "calcium channel blocker",
+      "relation": "FIRST_LINE_FOR",
+      "target": "atrial fibrillation",
+      "detail": ""
+    },
+    {
+      "source": "calcium channel blocker",
+      "relation": "CONTRAINDICATED_IN",
+      "target": "hfref",
+      "detail": ""
+    }
+  ]
+}

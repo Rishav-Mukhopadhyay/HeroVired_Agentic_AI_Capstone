@@ -1,0 +1,58 @@
+{
+  "asthma": {
+    "entities": 13,
+    "relations": 10
+  },
+  "atrial_fibrillation": {
+    "entities": 19,
+    "relations": 19
+  },
+  "copd": {
+    "entities": 8,
+    "relations": 7
+  },
+  "depression": {
+    "entities": 12,
+    "relations": 11
+  },
+  "gerd": {
+    "entities": 10,
+    "relations": 9
+  },
+  "gout": {
+    "entities": 15,
+    "relations": 9
+  },
+  "heart_failure": {
+    "entities": 27,
+    "relations": 22
+  },
+  "hypertension": {
+    "entities": 12,
+    "relations": 19
+  },
+  "hypothyroidism": {
+    "entities": 9,
+    "relations": 9
+  },
+  "low_back_pain": {
+    "entities": 14,
+    "relations": 8
+  },
+  "osteoarthritis_pain": {
+    "entities": 12,
+    "relations": 11
+  },
+  "pneumonia_outpatient": {
+    "entities": 12,
+    "relations": 11
+  },
+  "type2_diabetes": {
+    "entities": 15,
+    "relations": 17
+  },
+  "uti_cystitis": {
+    "entities": 23,
+    "relations": 24
+  }
+}

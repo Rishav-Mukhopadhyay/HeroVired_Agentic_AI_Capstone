@@ -156,7 +156,7 @@ def pharmacist(state: ConsultationState) -> dict:
     patient = state["patient"]
     used_hits: list[dict] = []
     for rx in drafts:
-        rx_checks(rx, patient.get("allergies", []), patient.get("medications", []))
+        rx_checks(rx, patient.get("allergies", []), patient.get("medications", []), patient.get("conditions", []))
         if rx.safety_status == "blocked":
             used_hits += suggest_alternatives(rx, patient)
     return {"prescriptions": [rx.model_dump() for rx in drafts],
@@ -184,7 +184,8 @@ def suggest_alternatives(rx: PrescriptionDraft, patient: dict) -> list[dict]:
             continue
         checked = PrescriptionDraft(medication=option.medication, dose=option.dose, frequency=option.frequency,
                                     duration=option.duration, indication=rx.indication)
-        rx_checks(checked, patient.get("allergies", []), patient.get("medications", []))
+        rx_checks(checked, patient.get("allergies", []), patient.get("medications", []),
+                  patient.get("conditions", []))
         if checked.safety_status != "blocked":
             rx.alternatives.append({**option.model_dump(), "safety_status": checked.safety_status,
                                     "safety_notes": checked.safety_notes})
@@ -199,7 +200,8 @@ def _safe_retrieve(query: str, k: int) -> list[dict]:
 
 
 
-def rx_checks(rx: PrescriptionDraft, allergies: list[str], medications: list[str]) -> None:
+def rx_checks(rx: PrescriptionDraft, allergies: list[str], medications: list[str],
+              conditions: list[str] | None = None) -> None:
     notes, status = [], "ok"
     try:
         rx.allergy_check = call_tool("drugs", "check_drug_allergy",
@@ -222,6 +224,17 @@ def rx_checks(rx: PrescriptionDraft, allergies: list[str], medications: list[str
     except ToolCallError as exc:
         notes.append(f"Interaction check could not run: {exc}")
         status = max(status, "caution", key=_rank)
+    try:
+        # GraphRAG: multi-hop facts from the LLM-built knowledge graph. They can only raise a
+        # caution (never block): LLM-extracted facts need a physician's judgement.
+        graph = call_tool("knowledge", "graph_drug_safety",
+                          {"drug": rx.medication, "conditions": conditions or [], "medications": medications})
+        for f in graph.get("findings", []):
+            notes.append(f"GRAPH ({f['kind'].replace('_', ' ')}; patient {f['patient_fact']}): "
+                         f"{f['path']}{' [' + f['detail'] + ']' if f['detail'] else ''} (source: {f['source']})")
+            status = max(status, "caution", key=_rank)
+    except ToolCallError:
+        notes.append("Knowledge-graph check unavailable.")
     rx.safety_status, rx.safety_notes = status, notes
 
 

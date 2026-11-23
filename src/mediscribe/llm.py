@@ -51,8 +51,19 @@ def client() -> genai.Client:
         return _client
 
 
+def _is_timeout(exc: BaseException) -> bool:
+    # The SDK's HTTP library raises its own ReadTimeout/ConnectTimeout classes (httpx/httpx2)
+    return isinstance(exc, TimeoutError) or "Timeout" in type(exc).__name__
+
+
 def _retryable(exc: BaseException) -> bool:
-    return isinstance(exc, errors.APIError) and exc.code in (429, 500, 503)
+    return (isinstance(exc, errors.APIError) and exc.code in (429, 500, 503, 504)) or _is_timeout(exc)
+
+
+def _model_failed(exc: BaseException) -> bool:
+    """Failures worth trying the next model for: API errors (overload, quota, retired model)
+    and timeouts. Programming errors (e.g. a bad schema) are raised immediately."""
+    return isinstance(exc, errors.APIError) or _is_timeout(exc)
 
 
 def model_chain(model: str | None = None) -> list[str]:
@@ -79,7 +90,9 @@ def generate_structured(prompt: str, schema: type[T], system: str | None = None,
             result = _generate_structured_once(prompt, schema, system, name, temperature)
             _usage.model = name
             return result
-        except errors.APIError as exc:  # overloaded / out of quota / retired model
+        except Exception as exc:  # noqa: BLE001
+            if not _model_failed(exc):
+                raise
             last_exc = exc
     if settings.claude_fallback and settings.anthropic_api_key:
         try:

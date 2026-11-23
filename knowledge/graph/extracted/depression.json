@@ -1,0 +1,120 @@
+{
+  "entities": [
+    {
+      "name": "major depressive disorder",
+      "kind": "Condition"
+    },
+    {
+      "name": "ssri",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "sertraline",
+      "kind": "Drug"
+    },
+    {
+      "name": "escitalopram",
+      "kind": "Drug"
+    },
+    {
+      "name": "suicidal ideation",
+      "kind": "Symptom"
+    },
+    {
+      "name": "phq-9",
+      "kind": "Test"
+    },
+    {
+      "name": "tramadol",
+      "kind": "Drug"
+    },
+    {
+      "name": "nsaid",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "aspirin",
+      "kind": "Drug"
+    },
+    {
+      "name": "anticoagulant",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "older adult",
+      "kind": "Condition"
+    },
+    {
+      "name": "young adult",
+      "kind": "Condition"
+    }
+  ],
+  "relations": [
+    {
+      "source": "major depressive disorder",
+      "relation": "DIAGNOSED_BY",
+      "target": "phq-9",
+      "detail": ""
+    },
+    {
+      "source": "ssri",
+      "relation": "FIRST_LINE_FOR",
+      "target": "major depressive disorder",
+      "detail": ""
+    },
+    {
+      "source": "sertraline",
+      "relation": "BELONGS_TO",
+      "target": "ssri",
+      "detail": ""
+    },
+    {
+      "source": "escitalopram",
+      "relation": "BELONGS_TO",
+      "target": "ssri",
+      "detail": ""
+    },
+    {
+      "source": "suicidal ideation",
+      "relation": "RED_FLAG_FOR",
+      "target": "major depressive disorder",
+      "detail": ""
+    },
+    {
+      "source": "ssri",
+      "relation": "INTERACTS_WITH",
+      "target": "tramadol",
+      "detail": "serotonin syndrome"
+    },
+    {
+      "source": "ssri",
+      "relation": "INTERACTS_WITH",
+      "target": "nsaid",
+      "detail": "bleeding risk"
+    },
+    {
+      "source": "ssri",
+      "relation": "INTERACTS_WITH",
+      "target": "aspirin",
+      "detail": "bleeding risk"
+    },
+    {
+      "source": "ssri",
+      "relation": "INTERACTS_WITH",
+      "target": "anticoagulant",
+      "detail": "bleeding risk"
+    },
+    {
+      "source": "ssri",
+      "relation": "USE_CAUTION_IN",
+      "target": "older adult",
+      "detail": "hyponatremia"
+    },
+    {
+      "source": "ssri",
+      "relation": "USE_CAUTION_IN",
+      "target": "young adult",
+      "detail": "worsening suicidal thoughts"
+    }
+  ]
+}

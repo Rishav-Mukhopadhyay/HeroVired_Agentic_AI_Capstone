@@ -1,0 +1,80 @@
+{
+  "entities": [
+    {
+      "name": "chronic obstructive pulmonary disease",
+      "kind": "Condition"
+    },
+    {
+      "name": "spirometry",
+      "kind": "Test"
+    },
+    {
+      "name": "inhaled corticosteroid",
+      "kind": "DrugClass"
+    },
+    {
+      "name": "prednisone",
+      "kind": "Drug"
+    },
+    {
+      "name": "breathlessness",
+      "kind": "Symptom"
+    },
+    {
+      "name": "confusion",
+      "kind": "Symptom"
+    },
+    {
+      "name": "cyanosis",
+      "kind": "Symptom"
+    },
+    {
+      "name": "low oxygen saturation",
+      "kind": "Symptom"
+    }
+  ],
+  "relations": [
+    {
+      "source": "chronic obstructive pulmonary disease",
+      "relation": "DIAGNOSED_BY",
+      "target": "spirometry",
+      "detail": ""
+    },
+    {
+      "source": "inhaled corticosteroid",
+      "relation": "FIRST_LINE_FOR",
+      "target": "chronic obstructive pulmonary disease",
+      "detail": "frequent exacerbations and raised blood eosinophils"
+    },
+    {
+      "source": "prednisone",
+      "relation": "FIRST_LINE_FOR",
+      "target": "chronic obstructive pulmonary disease",
+      "detail": "40 mg daily for 5 days"
+    },
+    {
+      "source": "breathlessness",
+      "relation": "RED_FLAG_FOR",
+      "target": "chronic obstructive pulmonary disease",
+      "detail": ""
+    },
+    {
+      "source": "confusion",
+      "relation": "RED_FLAG_FOR",
+      "target": "chronic obstructive pulmonary disease",
+      "detail": ""
+    },
+    {
+      "source": "cyanosis",
+      "relation": "RED_FLAG_FOR",
+      "target": "chronic obstructive pulmonary disease",
+      "detail": ""
+    },
+    {
+      "source": "low oxygen saturation",
+      "relation": "RED_FLAG_FOR",
+      "target": "chronic obstructive pulmonary disease",
+      "detail": ""
+    }
+  ]
+}
