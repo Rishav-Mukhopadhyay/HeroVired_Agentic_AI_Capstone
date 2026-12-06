@@ -11,6 +11,7 @@ import asyncio
 import json
 import os
 import sys
+import time
 from typing import Any
 
 from langchain_core.tools import BaseTool
@@ -55,8 +56,40 @@ class ToolCallError(RuntimeError):
     pass
 
 
+TOOL_TIMEOUT_S = 60
+
+
+def _trace(message: str) -> None:
+    """Tool-call tracing (MEDISCRIBE_TRACE=1): which tool ran, how long it took, did it fail."""
+    if os.environ.get("MEDISCRIBE_TRACE") == "1":
+        print(f"    [tool] {message}", file=sys.stderr, flush=True)
+
+
 async def acall_tool(server: str, tool: str, args: dict[str, Any]) -> Any:
-    """Call one MCP tool and return its result as plain Python data."""
+    """Call one MCP tool and return its result as plain Python data.
+    A call that takes longer than TOOL_TIMEOUT_S raises ToolCallError instead of hanging."""
+    start = time.time()
+    _trace(f"{server}.{tool} started")
+    try:
+        result = await asyncio.wait_for(_session_call(server, tool, args), timeout=TOOL_TIMEOUT_S)
+    except (TimeoutError, asyncio.TimeoutError):
+        _trace(f"{server}.{tool} TIMED OUT after {TOOL_TIMEOUT_S}s")
+        raise ToolCallError(f"{server}.{tool} timed out after {TOOL_TIMEOUT_S}s") from None
+    except ToolCallError:
+        raise
+    except BaseException as exc:  # noqa: BLE001 - e.g. ExceptionGroup(BrokenResourceError) when a stuck
+        # stdio session is torn down; callers must always get one clean, catchable error
+        if isinstance(exc, (KeyboardInterrupt, SystemExit)):
+            raise
+        elapsed = time.time() - start
+        _trace(f"{server}.{tool} FAILED after {elapsed:.1f}s: {type(exc).__name__}")
+        kind = "timed out" if elapsed >= TOOL_TIMEOUT_S - 1 else f"failed ({type(exc).__name__})"
+        raise ToolCallError(f"{server}.{tool} {kind}") from None
+    _trace(f"{server}.{tool} finished in {time.time() - start:.1f}s")
+    return result
+
+
+async def _session_call(server: str, tool: str, args: dict[str, Any]) -> Any:
     async with mcp_client([server]).session(server) as session:
         result = await session.call_tool(tool, args)
     if result.isError:

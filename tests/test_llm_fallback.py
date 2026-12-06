@@ -11,7 +11,7 @@ PLAN = WorkflowPlan(visit_type="acute", needs_diagnosis=True, needs_prescription
 def test_falls_back_through_gemini_models_then_claude(monkeypatch):
     tried = []
 
-    def overloaded(prompt, schema, system, model, temperature):
+    def overloaded(prompt, schema, system, model, temperature, attachments=None):
         tried.append(model)
         raise errors.ServerError(503, {"error": {"message": "high demand"}})
 
@@ -26,7 +26,7 @@ def test_falls_back_through_gemini_models_then_claude(monkeypatch):
 
 
 def test_second_model_answers_when_first_is_out_of_quota(monkeypatch):
-    def first_fails(prompt, schema, system, model, temperature):
+    def first_fails(prompt, schema, system, model, temperature, attachments=None):
         if model == llm.model_chain()[0]:
             raise errors.ClientError(429, {"error": {"message": "quota"}})
         return PLAN
@@ -68,7 +68,7 @@ def test_timeout_falls_back_to_next_model(monkeypatch):
     class ReadTimeout(Exception):  # same name as the SDK's httpx exception
         pass
 
-    def slow_first(prompt, schema, system, model, temperature):
+    def slow_first(prompt, schema, system, model, temperature, attachments=None):
         if model == llm.model_chain()[0]:
             raise ReadTimeout("The read operation timed out")
         return PLAN
@@ -79,7 +79,7 @@ def test_timeout_falls_back_to_next_model(monkeypatch):
 
 
 def test_programming_errors_are_not_hidden_by_fallback(monkeypatch):
-    def broken(prompt, schema, system, model, temperature):
+    def broken(prompt, schema, system, model, temperature, attachments=None):
         raise ValueError("additionalProperties is not supported")
 
     monkeypatch.setattr(llm, "_generate_structured_once", broken)

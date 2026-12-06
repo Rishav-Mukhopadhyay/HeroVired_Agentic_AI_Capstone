@@ -59,3 +59,22 @@ def test_interaction_found_by_drug_class(monkeypatch):
     result = drugs.check_interactions("sulfamethoxazole-trimethoprim", ["lisinopril 10 mg oral once daily"])
     assert result["interactions_found"] == 1
     assert result["findings"][0]["matched"] == "angiotensin converting enzyme"
+
+
+def test_salt_and_formulation_words_do_not_hide_the_ingredient():
+    assert drugs.components("Nitrofurantoin monohydrate/macrocrystals") == ["nitrofurantoin"]
+    assert drugs.components("Fosfomycin trometamol 3 g") == ["fosfomycin"]
+    assert drugs.components("Augmentin") == ["amoxicillin", "clavulanate"]
+    assert drugs.components("potassium chloride") == ["potassium chloride"]
+
+
+def test_lab_rule_catches_salt_form_of_drug():
+    from mediscribe.tools.labs import check_drug_against_labs
+
+    labs = [{"test": "eGFR (CKD-EPI 2021)", "value": "28", "unit": "mL/min/1.73m2"}]
+    result = check_drug_against_labs("Nitrofurantoin monohydrate/macrocrystals", labs)
+    assert result["findings"] and result["findings"][0]["matched"] == ["nitrofurantoin"]
+
+
+def test_allergy_check_sees_through_salt_name():
+    assert not check_allergy("Amoxicillin trihydrate 500 mg", ["penicillin"])["safe"]

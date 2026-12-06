@@ -9,6 +9,8 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 
 from mediscribe import workflow
+from mediscribe.document_writer import MedicineInstruction, PatientSummary
+from mediscribe.tools.labs import check_drug_against_labs
 from mediscribe.schemas import (AlternativeOption, AlternativeSuggestions, DiagnosisDraft,
                                 DiagnosisSuggestions, PrescriptionDrafts, PrescriptionItem,
                                 ProblemAssessment, SOAPNote, WorkflowPlan)
@@ -31,6 +33,12 @@ def fake_structured(plan: WorkflowPlan):
                 diagnosis="Acute cystitis", icd10_search_term="acute cystitis", confidence="high",
                 reasoning="Dysuria and frequency", supporting_evidence=["burning on urination"],
                 guideline_refs=["uti_cystitis#first-line-treatment", "made_up#ref"])])
+        if schema is PatientSummary:
+            return PatientSummary(why_you_came="Burning when you pee.", what_we_found="A bladder infection.",
+                                  your_medicines=[MedicineInstruction(name="Phenazopyridine", how_to_take="one pill three times a day",
+                                                                      what_it_is_for="the burning")],
+                                  what_you_can_do=["Drink water."], get_help_right_away_if=["You get a fever."],
+                                  next_steps="Call us in 2 days if not better.")
         if schema is AlternativeSuggestions:
             return AlternativeSuggestions(alternatives=[
                 AlternativeOption(medication="nitrofurantoin", dose="100 mg", frequency="twice daily",
@@ -64,6 +72,8 @@ def fake_tool(writes: list):
             return check_allergy(args["drug"], args["allergies"])  # real deterministic logic
         if tool == "check_drug_interactions":
             return {"findings": [], "labels_not_found": []}
+        if tool == "check_drug_against_labs":
+            return check_drug_against_labs(args["drug"], args["lab_results"])  # real deterministic rules
         if tool == "graph_drug_safety":
             if args["drug"] == "phenazopyridine":
                 return {"findings": []}
@@ -76,31 +86,51 @@ def fake_tool(writes: list):
     return _fake
 
 
+LAB_RESULTS = [
+    {"test": "Potassium", "value": "5.6", "unit": "mmol/L", "reference_range": "3.5 - 5.1", "flag": "high"},
+    {"test": "eGFR (CKD-EPI 2021)", "value": "28", "unit": "mL/min/1.73m2", "reference_range": "> 60", "flag": "low"},
+]
+LAB_DOCS = {
+    "martha_labs.pdf": {"file": "martha_labs.pdf", "mode": "text", "model": "fake", "patient_match": True,
+                        "match_reason": "ok", "results": LAB_RESULTS, "abnormal": LAB_RESULTS, "flag_mismatches": []},
+    "other_patient.pdf": {"file": "other_patient.pdf", "mode": "text", "model": "fake", "patient_match": False,
+                          "match_reason": "name on report 'PEREZ, Andrew' does not match", "results": LAB_RESULTS,
+                          "abnormal": LAB_RESULTS, "flag_mismatches": []},
+}
+
+
 @pytest.fixture
-def graph(monkeypatch):
+def graph(monkeypatch, tmp_path):
     writes: list = []
     plan = WorkflowPlan(visit_type="acute illness", needs_diagnosis=True, needs_prescription=True,
                         red_flags=[], rationale="UTI treated with antibiotics")
     monkeypatch.setattr(workflow, "generate_structured", fake_structured(plan))
+    monkeypatch.setattr(workflow.docs_out, "generate_structured", fake_structured(plan))
     monkeypatch.setattr(workflow, "generate_note", lambda transcript: SOAPNote(
         chief_complaint="Burning on urination", history_of_present_illness="2 days of dysuria.",
         assessment_and_plan=[ProblemAssessment(problem="UTI", assessment="Likely cystitis",
                                                plan=["Bactrim DS twice daily for 3 days"])]))
     monkeypatch.setattr(workflow, "call_tool", fake_tool(writes))
+    tool = fake_tool([])
+    monkeypatch.setattr(workflow, "graph_safety", lambda drug, conditions, medications: tool(
+        "knowledge", "graph_drug_safety", {"drug": drug, "conditions": conditions, "medications": medications}))
     memory_store: list = []
     monkeypatch.setattr(workflow, "retrieve_guidelines", lambda query, k=4: GUIDELINE_HITS)
     monkeypatch.setattr(workflow, "recall_visits", lambda pid, query, k=3: [
         {"date": m["date"], "summary": m["summary"]} for m in memory_store if m["pid"] == pid])
     monkeypatch.setattr(workflow, "remember_visit", lambda pid, enc, summary, **kw: memory_store.append(
         {"pid": pid, "date": "2026-11-23", "summary": summary}))
+    monkeypatch.setattr(workflow, "ROOT_DIR", tmp_path)  # PDFs go to a temp folder
+    monkeypatch.setattr(workflow, "read_lab_report", lambda path, patient: LAB_DOCS[str(path).split("/")[-1].split("\\")[-1]])
     g = workflow.build_graph(checkpointer=InMemorySaver())
     g.memory_store = memory_store  # exposed for assertions
     return g, writes, plan
 
 
-def start(g, thread="t1"):
+def start(g, thread="t1", documents=()):
     config = {"configurable": {"thread_id": thread}}
-    result = g.invoke({"encounter_id": "D2N001", "transcript": "[doctor] ...", "audit": []}, config)
+    result = g.invoke({"encounter_id": "D2N001", "transcript": "[doctor] ...", "audit": [],
+                       "document_paths": list(documents)}, config)
     return config, result
 
 
@@ -198,7 +228,8 @@ def test_diagnosis_already_on_record_is_not_duplicated(graph, monkeypatch):
     final = g.invoke(Command(resume={"decision": "approve"}), config)
     written = [a["diagnosis"] for t, a in writes if t == "add_diagnosis"]
     assert written == ["Acute cystitis"]
-    assert final["audit"][-1]["already_on_record"] == ["Hypertension"]
+    ehr = next(e for e in final["audit"] if e["node"] == "ehr_writer")
+    assert ehr["already_on_record"] == ["Hypertension"]
 
 
 def test_diagnoses_cite_only_retrieved_guidelines(graph):
@@ -237,3 +268,32 @@ def test_graph_findings_add_caution_but_never_block(graph):
     assert rx["phenazopyridine"]["safety_status"] == "ok"
     # nitrofurantoin alternative also has a graph caution in this fake, but stays offered (caution, not blocked)
     assert [a["safety_status"] for a in rx["Bactrim DS"]["alternatives"]] == ["caution"]
+
+
+def test_lab_report_changes_prescription_checks(graph):
+    g, _, _ = graph
+    _, result = start(g, "labs", documents=["martha_labs.pdf"])
+    rx = {r["medication"]: r for r in result["__interrupt__"][0].value["prescriptions"]}
+    assert any(n.startswith("LAB: Potassium 5.6") for n in rx["Bactrim DS"]["safety_notes"])
+    nitro = rx["Bactrim DS"]["alternatives"][0]
+    assert nitro["medication"] == "nitrofurantoin" and any("avoid nitrofurantoin" in n for n in nitro["safety_notes"])
+
+
+def test_wrong_patient_document_is_rejected_and_ignored(graph):
+    g, _, _ = graph
+    config, result = start(g, "wrongdoc", documents=["other_patient.pdf"])
+    rx = {r["medication"]: r for r in result["__interrupt__"][0].value["prescriptions"]}
+    assert not any(n.startswith("LAB:") for n in rx["Bactrim DS"]["safety_notes"])
+    assert any("REJECTED" in e["event"] for e in g.get_state(config).values["audit"])
+
+
+def test_documents_are_written_only_after_approval(graph):
+    g, _, _ = graph
+    config, _ = start(g, "pdfs")
+    assert not g.get_state(config).values.get("output_files")  # nothing before approval
+    final = g.invoke(Command(resume={"decision": "approve", "reviewer": "Dr Test"}), config)
+    from pathlib import Path
+    assert set(final["output_files"]) == {"clinical_note", "prescription", "patient_summary"}
+    assert all(Path(p).stat().st_size > 1000 for p in final["output_files"].values())
+    written = next(e for e in final["audit"] if e["node"] == "document_writer")
+    assert written["readable"] is True

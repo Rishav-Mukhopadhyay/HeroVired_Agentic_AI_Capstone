@@ -70,9 +70,33 @@ def _norm(drug: str) -> str:
     return BRAND_TO_GENERIC.get(text, text)
 
 
+# Salt and formulation words that follow an ingredient name ("nitrofurantoin monohydrate/macrocrystals",
+# "amoxicillin trihydrate", "fosfomycin trometamol"). Left in place they hide the ingredient from the
+# allergy, class and lab checks, which match on the bare ingredient name.
+SALT_FORM_WORDS = {
+    "monohydrate", "dihydrate", "trihydrate", "hydrate", "anhydrous", "macrocrystals", "macrocrystalline",
+    "microcrystals", "hydrochloride", "hcl", "hydrobromide", "sodium", "potassium", "calcium", "magnesium",
+    "trometamol", "tromethamine", "succinate", "tartrate", "besylate", "maleate", "mesylate", "sulfate",
+    "sulphate", "citrate", "acetate", "fumarate", "phosphate", "bromide", "disodium", "dipropionate",
+}
+
+
+def _strip_salt(part: str) -> str:
+    words = part.split()
+    while len(words) > 1 and words[-1] in SALT_FORM_WORDS:  # trailing only: "potassium chloride" stays
+        words.pop()
+    return " ".join(words)
+
+
 def components(drug: str) -> list[str]:
-    """Single ingredients of a (possibly combination) drug."""
-    return [c.strip() for c in _norm(drug).split(" and ") if c.strip()]
+    """Single ingredients of a (possibly combination) drug, without salt/formulation words.
+    'Nitrofurantoin monohydrate/macrocrystals' -> ['nitrofurantoin'] (one ingredient, two forms)."""
+    found: list[str] = []
+    for part in _norm(drug).split(" and "):
+        part = _strip_salt(part.strip())
+        if part and part not in SALT_FORM_WORDS and part not in found:
+            found.append(part)
+    return found
 
 
 def search_terms(drug: str) -> list[str]:

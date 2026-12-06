@@ -78,7 +78,14 @@ def patient_summary(patient_id: str) -> dict:
     ref = f"Patient/{patient_id}"
 
     def texts(rtype: str, field: str) -> list[str]:
-        return [res.get(field, {}).get("text", "?") for res in search(rtype, patient=ref)]
+        """Display texts, without repeats ('Hypertension' and 'hypertension' count as one)."""
+        seen, out = set(), []
+        for res in search(rtype, patient=ref):
+            text = res.get(field, {}).get("text", "?")
+            if text.lower() not in seen:
+                seen.add(text.lower())
+                out.append(text)
+        return out
 
     name = patient.get("name", [{}])[0]
     return {

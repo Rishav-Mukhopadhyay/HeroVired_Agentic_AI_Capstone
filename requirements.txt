@@ -42,6 +42,10 @@ jiwer>=3.0
 # Retries for free-tier rate limits
 tenacity>=8.5
 
+# Documents: read PDFs, write PDFs
+pypdf>=5.0
+reportlab>=4.0
+
 # Prompt evaluation
 rouge-score>=0.1.2
 tabulate>=0.9

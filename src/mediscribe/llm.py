@@ -9,7 +9,10 @@ Agent workflows use LangChain/LangGraph; this module serves simple utility calls
 
 from __future__ import annotations
 
+import os
+import sys
 import threading
+import time
 import warnings
 from typing import TypeVar
 
@@ -43,10 +46,10 @@ def client() -> genai.Client:
     global _client
     with _client_lock:
         if _client is None:
-            # 60 s limit per request and no hidden SDK retries: our own retry/fallback logic decides
+            # 45 s limit per request and no hidden SDK retries: our own retry/fallback logic decides
             _client = genai.Client(
                 api_key=settings.gemini_api_key,
-                http_options=types.HttpOptions(timeout=60_000,
+                http_options=types.HttpOptions(timeout=45_000,
                                                retry_options=types.HttpRetryOptions(attempts=1)))
         return _client
 
@@ -57,13 +60,21 @@ def _is_timeout(exc: BaseException) -> bool:
 
 
 def _retryable(exc: BaseException) -> bool:
-    return (isinstance(exc, errors.APIError) and exc.code in (429, 500, 503, 504)) or _is_timeout(exc)
+    """Retry the SAME model only for quick transient errors. A timeout means the model is
+    overloaded: waiting again on it wastes minutes, so we move straight to the next model."""
+    return isinstance(exc, errors.APIError) and exc.code in (429, 500, 503)
 
 
 def _model_failed(exc: BaseException) -> bool:
     """Failures worth trying the next model for: API errors (overload, quota, retired model)
     and timeouts. Programming errors (e.g. a bad schema) are raised immediately."""
     return isinstance(exc, errors.APIError) or _is_timeout(exc)
+
+
+def _trace(message: str) -> None:
+    """LLM-call tracing (MEDISCRIBE_TRACE=1): model, schema, duration, failures."""
+    if os.environ.get("MEDISCRIBE_TRACE") == "1":
+        print(f"    [llm]  {message}", file=sys.stderr, flush=True)
 
 
 def model_chain(model: str | None = None) -> list[str]:
@@ -81,20 +92,28 @@ def last_model_used() -> str | None:
 
 
 def generate_structured(prompt: str, schema: type[T], system: str | None = None,
-                        model: str | None = None, temperature: float = 0.0) -> T:
+                        model: str | None = None, temperature: float = 0.0,
+                        attachments: list[tuple[bytes, str]] | None = None) -> T:
     """Structured output with retries. If a model keeps failing, try the next Gemini model,
-    and finally Claude (a different provider) when CLAUDE_FALLBACK is on."""
+    and finally Claude (a different provider) when CLAUDE_FALLBACK is on.
+    attachments: (bytes, mime type) pairs such as a PDF, read by Gemini multimodally."""
     last_exc: Exception | None = None
     for name in model_chain(model):
+        start = time.time()
+        _trace(f"{schema.__name__} -> {name} started")
         try:
-            result = _generate_structured_once(prompt, schema, system, name, temperature)
+            result = _generate_structured_once(prompt, schema, system, name, temperature, attachments)
             _usage.model = name
+            _trace(f"{schema.__name__} -> {name} finished in {time.time() - start:.1f}s")
             return result
         except Exception as exc:  # noqa: BLE001
+            _trace(f"{schema.__name__} -> {name} FAILED after {time.time() - start:.1f}s: "
+                   f"{type(exc).__name__} {str(exc)[:80]}")
             if not _model_failed(exc):
                 raise
             last_exc = exc
-    if settings.claude_fallback and settings.anthropic_api_key:
+    if settings.claude_fallback and settings.anthropic_api_key and not attachments:
+        _trace(f"{schema.__name__} -> {settings.claude_model} (last resort) started")
         try:
             result = _claude_structured(prompt, schema, system)
             _usage.model = settings.claude_model
@@ -113,11 +132,13 @@ def _claude_structured(prompt: str, schema: type[T], system: str | None) -> T:
 @retry(retry=retry_if_exception(_retryable), wait=wait_exponential(min=4, max=30),
        stop=stop_after_attempt(3), reraise=True)
 def _generate_structured_once(prompt: str, schema: type[T], system: str | None,
-                              model: str, temperature: float) -> T:
+                              model: str, temperature: float,
+                              attachments: list[tuple[bytes, str]] | None = None) -> T:
     gemini = client()  # hold a reference for the whole call
+    contents = [types.Part.from_bytes(data=data, mime_type=mime) for data, mime in (attachments or [])]
     resp = gemini.models.generate_content(
         model=model,
-        contents=prompt,
+        contents=contents + [prompt] if contents else prompt,
         config=types.GenerateContentConfig(
             system_instruction=system,
             temperature=temperature,

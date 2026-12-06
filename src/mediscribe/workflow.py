@@ -17,12 +17,17 @@ Design choices
   is blocked, the pharmacist retrieves guideline alternatives and safety-checks them too.
 - Memory: past approved visits of the patient are recalled at the start and the approved visit
   is remembered at the end (ChromaDB).
+- Documents: attached lab reports are read (with a wrong-patient check) and their results feed
+  the diagnostician and the lab-based prescription checks. After approval, document_writer
+  produces the note, prescription and a plain-language patient summary as PDFs.
 """
 
 from __future__ import annotations
 
 import datetime as dt
 import operator
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from contextlib import contextmanager
 from typing import Annotated, Any, Iterator, TypedDict
 
@@ -31,7 +36,10 @@ from google.genai import errors as genai_errors
 from langgraph.types import RetryPolicy, interrupt
 
 from mediscribe.agents.scribe import generate_note
-from mediscribe.config import settings
+from mediscribe import document_writer as docs_out
+from mediscribe.config import ROOT_DIR, settings
+from mediscribe.documents import read_lab_report
+from mediscribe import knowledge_graph
 from mediscribe.knowledge import format_excerpts, recall_visits, remember_visit, retrieve_guidelines
 from mediscribe.llm import generate_structured, last_model_used
 from mediscribe.mcp_client import ToolCallError, call_tool
@@ -53,6 +61,8 @@ def merge_by_id(existing: list[dict] | None, new: list[dict] | None) -> list[dic
 class ConsultationState(TypedDict, total=False):
     encounter_id: str
     transcript: str
+    document_paths: list[str]    # lab reports attached to this consultation
+    documents: list[dict]        # what was read from them (accepted or rejected)
     patient_id: str
     patient: dict
     memory: list[dict]           # this patient's previous visits (long-term memory)
@@ -66,6 +76,7 @@ class ConsultationState(TypedDict, total=False):
     decision: dict
     excluded_prescriptions: list[dict]  # blocked items left out at review (no override)
     ehr_writes: list[dict]
+    output_files: dict           # PDFs written after approval
     status: str
     audit: Annotated[list[dict], operator.add]  # every node appends; nothing is overwritten
 
@@ -92,6 +103,31 @@ def load_patient(state: ConsultationState) -> dict:
                          previous_visits=len(memory))}
 
 
+def read_documents(state: ConsultationState) -> dict:
+    """Document understanding: extract lab results, refuse documents of another patient."""
+    read, events = [], []
+    for path in state.get("document_paths", []):
+        try:
+            doc = read_lab_report(ROOT_DIR / path if not Path(path).is_absolute() else path, state["patient"])
+        except Exception as exc:  # noqa: BLE001 - a bad document must not stop the consultation
+            events += log("read_documents", "document could not be read", file=str(path), error=str(exc)[:200])
+            continue
+        read.append(doc)
+        if doc["patient_match"]:
+            events += log("read_documents", "lab report read", file=doc["file"], mode=doc["mode"], model=doc["model"],
+                          abnormal=[f"{r['test']} {r['value']} ({r['flag']})" for r in doc["abnormal"]],
+                          flag_mismatches=doc["flag_mismatches"])
+        else:
+            events += log("read_documents", "document REJECTED: wrong patient", file=doc["file"],
+                          reason=doc["match_reason"])
+    return {"documents": read, "audit": events or log("read_documents", "no documents attached")}
+
+
+def lab_results(state: ConsultationState) -> list[dict]:
+    """Results from accepted documents only."""
+    return [r for d in state.get("documents", []) if d["patient_match"] for r in d["results"]]
+
+
 def planner(state: ConsultationState) -> dict:
     """Planning & decisioning: which specialist agents does this visit need?"""
     plan = generate_structured(f"### TRANSCRIPT\n{state['transcript']}", WorkflowPlan,
@@ -104,6 +140,12 @@ def planner(state: ConsultationState) -> dict:
 def scribe(state: ConsultationState) -> dict:
     note = generate_note(state["transcript"])
     return {"note": note.model_dump(), "audit": log("scribe", "SOAP note drafted", model=last_model_used())}
+
+
+def _abnormal_labs_text(state: ConsultationState) -> str:
+    rows = [r for r in lab_results(state) if r["flag"] in ("high", "low", "abnormal")]
+    return "\n".join(f"- {r['test']}: {r['value']} {r['unit']} (ref {r['reference_range']}, {r['flag']})"
+                     for r in rows) or "(none)"
 
 
 def patient_context(patient: dict) -> str:
@@ -122,6 +164,7 @@ def diagnostician(state: ConsultationState) -> dict:
     result = generate_structured(
         f"### PATIENT RECORD\n{patient_context(state['patient'])}\n\n"
         f"### PREVIOUS VISITS\n{previous}\n\n"
+        f"### RECENT LAB RESULTS (abnormal)\n{_abnormal_labs_text(state)}\n\n"
         f"### GUIDELINE EXCERPTS\n{format_excerpts(hits)}\n\n"
         f"### CLINICAL NOTE\n{note.to_text()}",
         DiagnosisSuggestions, system=load_prompt("diagnostician", DIAGNOSTICIAN_PROMPT))
@@ -154,11 +197,13 @@ def pharmacist(state: ConsultationState) -> dict:
                                 system=load_prompt("pharmacist", "v1")).prescriptions
     drafts = [PrescriptionDraft(**item.model_dump()) for item in items]
     patient = state["patient"]
+    labs = lab_results(state)
+    # Each prescription needs ~4 tool calls (some over the internet): check them in parallel
+    _parallel_checks(drafts, patient, labs)
     used_hits: list[dict] = []
     for rx in drafts:
-        rx_checks(rx, patient.get("allergies", []), patient.get("medications", []), patient.get("conditions", []))
         if rx.safety_status == "blocked":
-            used_hits += suggest_alternatives(rx, patient)
+            used_hits += suggest_alternatives(rx, patient, labs)
     return {"prescriptions": [rx.model_dump() for rx in drafts],
             "guidelines": used_hits,
             "audit": log("pharmacist", "prescriptions drafted and checked", model=last_model_used(),
@@ -167,7 +212,7 @@ def pharmacist(state: ConsultationState) -> dict:
                                        for rx in drafts if rx.alternatives})}
 
 
-def suggest_alternatives(rx: PrescriptionDraft, patient: dict) -> list[dict]:
+def suggest_alternatives(rx: PrescriptionDraft, patient: dict, labs: list[dict] | None = None) -> list[dict]:
     """RAG for a blocked prescription: retrieve guideline options for the same indication, let the
     LLM pick ones that avoid the problem, then run the SAME safety checks on each option."""
     hits = _safe_retrieve(f"{rx.indication} treatment first-line alternatives to {rx.medication}", k=4)
@@ -179,17 +224,24 @@ def suggest_alternatives(rx: PrescriptionDraft, patient: dict) -> list[dict]:
         f"### PATIENT RECORD\n{patient_context(patient)}\n\n### GUIDELINE EXCERPTS\n{format_excerpts(hits)}",
         AlternativeSuggestions, system=load_prompt("pharmacist_alternatives", "v1"))
     known = {h["id"] for h in hits}
-    for option in result.alternatives:
-        if option.guideline_ref not in known:  # not grounded in what we retrieved: drop it
-            continue
-        checked = PrescriptionDraft(medication=option.medication, dose=option.dose, frequency=option.frequency,
-                                    duration=option.duration, indication=rx.indication)
-        rx_checks(checked, patient.get("allergies", []), patient.get("medications", []),
-                  patient.get("conditions", []))
-        if checked.safety_status != "blocked":
-            rx.alternatives.append({**option.model_dump(), "safety_status": checked.safety_status,
-                                    "safety_notes": checked.safety_notes})
+    grounded = [o for o in result.alternatives if o.guideline_ref in known]  # ungrounded options dropped
+    checked = [PrescriptionDraft(medication=o.medication, dose=o.dose, frequency=o.frequency,
+                                 duration=o.duration, indication=rx.indication) for o in grounded]
+    _parallel_checks(checked, patient, labs or [])
+    for option, c in zip(grounded, checked):
+        if c.safety_status != "blocked":
+            rx.alternatives.append({**option.model_dump(), "safety_status": c.safety_status,
+                                    "safety_notes": c.safety_notes})
     return hits
+
+
+def _parallel_checks(drafts: list[PrescriptionDraft], patient: dict, labs: list[dict]) -> None:
+    def check(rx: PrescriptionDraft) -> None:
+        rx_checks(rx, patient.get("allergies", []), patient.get("medications", []),
+                  patient.get("conditions", []), labs)
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(check, drafts))
 
 
 def _safe_retrieve(query: str, k: int) -> list[dict]:
@@ -201,7 +253,7 @@ def _safe_retrieve(query: str, k: int) -> list[dict]:
 
 
 def rx_checks(rx: PrescriptionDraft, allergies: list[str], medications: list[str],
-              conditions: list[str] | None = None) -> None:
+              conditions: list[str] | None = None, labs: list[dict] | None = None) -> None:
     notes, status = [], "ok"
     try:
         rx.allergy_check = call_tool("drugs", "check_drug_allergy",
@@ -227,15 +279,34 @@ def rx_checks(rx: PrescriptionDraft, allergies: list[str], medications: list[str
     try:
         # GraphRAG: multi-hop facts from the LLM-built knowledge graph. They can only raise a
         # caution (never block): LLM-extracted facts need a physician's judgement.
-        graph = call_tool("knowledge", "graph_drug_safety",
-                          {"drug": rx.medication, "conditions": conditions or [], "medications": medications})
+        graph = graph_safety(rx.medication, conditions or [], medications)
         for f in graph.get("findings", []):
             notes.append(f"GRAPH ({f['kind'].replace('_', ' ')}; patient {f['patient_fact']}): "
                          f"{f['path']}{' [' + f['detail'] + ']' if f['detail'] else ''} (source: {f['source']})")
             status = max(status, "caution", key=_rank)
-    except ToolCallError:
-        notes.append("Knowledge-graph check unavailable.")
+    except Exception as exc:  # noqa: BLE001
+        notes.append(f"Knowledge-graph check unavailable ({type(exc).__name__}).")
+    if labs:
+        try:
+            lab_check = call_tool("drugs", "check_drug_against_labs", {"drug": rx.medication, "lab_results": [
+                {"test": r["test"], "value": r["value"], "unit": r["unit"]} for r in labs]})
+            for f in lab_check["findings"]:
+                notes.append(f"LAB: {f['message']} (rule from {f['source']})")
+                status = max(status, "caution", key=_rank)
+        except ToolCallError as exc:
+            notes.append(f"Lab check could not run: {exc}")
     rx.safety_status, rx.safety_notes = status, notes
+
+
+GRAPH_TIMEOUT_S = 20
+_graph_pool = ThreadPoolExecutor(max_workers=4)
+
+
+def graph_safety(drug: str, conditions: list[str], medications: list[str]) -> dict:
+    """Knowledge-graph check, called in-process (no MCP subprocess per call) with a time limit.
+    Agents that discover tools still reach the same function via the `knowledge` MCP server."""
+    future = _graph_pool.submit(knowledge_graph.drug_safety, drug, conditions, medications)
+    return future.result(timeout=GRAPH_TIMEOUT_S)
 
 
 def _rank(status: str) -> int:
@@ -248,6 +319,7 @@ def review_packet(state: ConsultationState) -> dict:
         "encounter_id": state["encounter_id"],
         "patient": state["patient"],
         "memory": state.get("memory", []),
+        "documents": state.get("documents", []),
         "guidelines": {h["id"]: h for h in state.get("guidelines", [])},
         "red_flags": state.get("plan", {}).get("red_flags", []),
         "note_text": SOAPNote.model_validate(state["note"]).to_text(),
@@ -340,6 +412,34 @@ def ehr_writer(state: ConsultationState) -> dict:
                          already_on_record=skipped, remembered=remembered)}
 
 
+def document_writer(state: ConsultationState) -> dict:
+    """After approval: note, prescription and patient-summary PDFs. Failures are logged, not fatal."""
+    decision = PhysicianDecision.model_validate(state["decision"])
+    patient = state["patient"]
+    prescriptions = state.get("prescriptions", [])
+    approved = [prescriptions[i] for i in decision.approved_prescriptions or []]
+    note_text = decision.note_text or SOAPNote.model_validate(state["note"]).to_text()
+    if excluded := state.get("excluded_prescriptions"):
+        note_text += "\n\nADDENDUM (MediScribe safety check)\n\n" + "\n".join(
+            f"- {rx['medication']}: NOT prescribed (blocked by safety check)." for rx in excluded)
+
+    out = ROOT_DIR / "outputs" / state["encounter_id"] / dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+    out.mkdir(parents=True, exist_ok=True)
+    files, events = {}, []
+    try:
+        files["clinical_note"] = str(docs_out.clinical_note_pdf(out / "clinical_note.pdf", patient, note_text, decision.reviewer))
+        files["prescription"] = str(docs_out.prescription_pdf(out / "prescription.pdf", patient, approved, decision.reviewer))
+        summary, grade, model = docs_out.write_patient_summary(
+            note_text, [f"{rx['medication']} {PrescriptionDraft.model_validate(rx).dosage_text()}" for rx in approved],
+            patient.get("name", ""))
+        files["patient_summary"] = str(docs_out.patient_summary_pdf(out / "patient_summary.pdf", patient, summary, grade))
+        events += log("document_writer", "documents written", folder=str(out), model=model,
+                      patient_summary_grade=grade, readable=grade <= 8)
+    except Exception as exc:  # noqa: BLE001
+        events += log("document_writer", "document writing failed", error=str(exc)[:200])
+    return {"output_files": files, "audit": events}
+
+
 # ---------------------------------------------------------------- routing
 
 def route_after_scribe(state: ConsultationState) -> list[str]:
@@ -362,18 +462,21 @@ LLM_NODES = {"planner", "scribe", "diagnostician", "pharmacist"}
 
 def build_graph(checkpointer=None):
     g = StateGraph(ConsultationState)
-    for node in (load_patient, planner, scribe, diagnostician, pharmacist, physician_review, ehr_writer):
+    for node in (load_patient, read_documents, planner, scribe, diagnostician, pharmacist, physician_review,
+                 ehr_writer, document_writer):
         g.add_node(node.__name__, node,
                    retry_policy=LLM_RETRY if node.__name__ in LLM_NODES else None)
     g.add_edge(START, "load_patient")
-    g.add_edge("load_patient", "planner")
+    g.add_edge("load_patient", "read_documents")
+    g.add_edge("read_documents", "planner")
     g.add_edge("planner", "scribe")
     g.add_conditional_edges("scribe", route_after_scribe,
                             ["diagnostician", "pharmacist", "physician_review"])
     g.add_edge("diagnostician", "physician_review")
     g.add_edge("pharmacist", "physician_review")
     g.add_conditional_edges("physician_review", route_after_review, ["ehr_writer", END])
-    g.add_edge("ehr_writer", END)
+    g.add_edge("ehr_writer", "document_writer")
+    g.add_edge("document_writer", END)
     return g.compile(checkpointer=checkpointer)
 
 

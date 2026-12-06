@@ -6,7 +6,8 @@ or steps and whose edges decide what runs next. Shared state flows through the g
 ```mermaid
 graph TD
     START([start]) --> load_patient
-    load_patient --> planner
+    load_patient --> read_documents
+    read_documents --> planner
     planner --> scribe
     scribe -.needs diagnosis.-> diagnostician
     scribe -.needs prescription.-> pharmacist
@@ -15,18 +16,21 @@ graph TD
     pharmacist --> physician_review
     physician_review -.approved.-> ehr_writer
     physician_review -.rejected.-> END([end])
-    ehr_writer --> END
+    ehr_writer --> document_writer
+    document_writer --> END
 ```
 
 | Node | Kind | Tools / model | Output |
 |---|---|---|---|
 | `load_patient` | deterministic | EHR MCP (read) | patient record |
+| `read_documents` | LLM + code checks | Gemini (text or vision) | lab results; wrong-patient documents rejected |
 | `planner` | LLM agent | Gemini, `WorkflowPlan` schema | which agents to run, red flags |
 | `scribe` | LLM agent | Gemini, `SOAPNote` schema | draft note |
 | `diagnostician` | LLM agent + tool | Gemini + terminology MCP | diagnoses with ICD-10-CM codes |
-| `pharmacist` | LLM agent + fixed tool calls | Gemini + drug MCP | prescriptions with safety status |
+| `pharmacist` | LLM agent + fixed tool calls | Gemini + drug, lab, graph MCP tools | prescriptions with safety status, alternatives |
 | `physician_review` | **human** | `interrupt()` | approve / select / edit / reject |
-| `ehr_writer` | deterministic | EHR MCP (**write**) | FHIR resources |
+| `ehr_writer` | deterministic | EHR MCP (**write**) | FHIR resources, patient memory |
+| `document_writer` | LLM + PDF rendering | Gemini, reportlab | note, prescription, patient summary PDFs |
 
 ## Multi-agent design
 

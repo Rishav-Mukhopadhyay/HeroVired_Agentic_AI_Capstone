@@ -1,6 +1,7 @@
 """Run a consultation through the multi-agent workflow, with physician review in the terminal.
 
 Start:   python scripts/run_consultation.py --encounter D2N001 --transcript demo/consultations/D2N001_uti_followup.txt
+         ... --document demo/documents/D2N001_lab_report.pdf   (attach a lab report; repeatable)
          python scripts/run_consultation.py --encounter D2N081 --transcript data/processed/transcripts/D2N081.json
          python scripts/run_consultation.py --encounter D2N068          (uses the ACI-Bench dialogue)
 Resume:  python scripts/run_consultation.py --resume <thread-id>         (review later, or continue after
@@ -43,8 +44,12 @@ def load_transcript(args) -> str:
 
 
 def run(graph, payload, config) -> dict | None:
-    """Stream the graph; print each finished node; return the review packet if it pauses."""
-    for update in graph.stream(payload, config, stream_mode="updates"):
+    """Stream the graph; print when each node starts and finishes; return the review packet if it pauses."""
+    for mode, update in graph.stream(payload, config, stream_mode=["tasks", "updates"]):
+        if mode == "tasks":
+            if "result" not in update and update["name"] != "physician_review":  # a node is starting
+                console.print(f"[dim]… {update['name']} running[/dim]")
+            continue
         for node, data in update.items():
             if node == "__interrupt__":
                 return data[0].value
@@ -87,6 +92,20 @@ def show_packet(p: dict) -> None:
     if p.get("memory"):
         console.print(Panel("\n".join(f"{m['date']}: {m['summary']}" for m in p["memory"]),
                             title="Previous visits (patient memory)", style="cyan"))
+    for d in p.get("documents", []):
+        if not d["patient_match"]:
+            console.print(Panel(f"{d['file']}: {d['match_reason']}. Its results were NOT used.",
+                                title="DOCUMENT REJECTED (wrong patient)", style="bold red"))
+            continue
+        labs = Table(title=f"Lab results from {d['file']} (read via {d['mode']}, {d['model']})")
+        for col in ("Test", "Value", "Reference", "Flag"):
+            labs.add_column(col, overflow="fold")
+        for r in d["results"]:
+            style = {"high": "bold red", "low": "bold yellow", "abnormal": "bold red"}.get(r["flag"], "")
+            flag = r["flag"].upper() + (" (report differs)" if r["flag_mismatch"] else "")
+            labs.add_row(r["test"], f"{r['value']} {r['unit']}", r["reference_range"],
+                         f"[{style}]{flag}[/{style}]" if style else flag)
+        console.print(labs)
     if p["red_flags"]:
         console.print(Panel("\n".join(p["red_flags"]), title="RED FLAGS", style="bold red"))
     console.print(Panel(p["note_text"], title="Draft clinical note (SOAP)"))
@@ -171,6 +190,8 @@ def finish(graph, decision: dict, config) -> None:
     console.print(f"\n[bold]Status:[/bold] {state['status']}")
     for w in state.get("ehr_writes", []):
         console.print(f"  written: {w['resourceType']}/{w['id']}")
+    for kind, path in state.get("output_files", {}).items():
+        console.print(f"  document: {kind:16s} {path}")
     audit = Table(title="Audit trail")
     for col in ("Time (UTC)", "Node", "Event"):
         audit.add_column(col, overflow="fold")
@@ -180,9 +201,11 @@ def finish(graph, decision: dict, config) -> None:
 
 
 def main():
+    os.environ.setdefault("MEDISCRIBE_TRACE", "1")  # show each tool call and its duration
     ap = argparse.ArgumentParser()
     ap.add_argument("--encounter", help="encounter id; links to the patient in the EHR")
     ap.add_argument("--transcript", help=".txt with [doctor]/[patient] lines, or a transcript .json")
+    ap.add_argument("--document", action="append", default=[], help="lab report PDF to attach (repeatable)")
     ap.add_argument("--resume", metavar="THREAD_ID")
     ap.add_argument("--draw", action="store_true", help="save the workflow diagram (Mermaid)")
     args = ap.parse_args()
@@ -219,7 +242,7 @@ def main():
             config = {"configurable": {"thread_id": thread_id}}
             console.print(f"[bold]Consultation {thread_id}[/bold]\n")
             packet = safe_run(graph, {"encounter_id": args.encounter, "transcript": load_transcript(args),
-                                      "audit": []}, config, thread_id)
+                                      "document_paths": args.document, "audit": []}, config, thread_id)
         if packet is None:
             return
 

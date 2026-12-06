@@ -163,8 +163,11 @@ def driver():
 
             # notifications off: Neo4j warns when a query names a relationship type that no data
             # uses yet (e.g. USE_CAUTION_IN before the graph is built), which is expected here
+            # short timeouts: if Neo4j is down or restarting, fail in seconds instead of
+            # waiting the driver's default 60 s+ for a connection (which looked like a hang)
             _driver = GraphDatabase.driver(settings.neo4j_uri, auth=(settings.neo4j_user, settings.neo4j_password),
-                                           notifications_min_severity="OFF")
+                                           notifications_min_severity="OFF", connection_timeout=5,
+                                           connection_acquisition_timeout=10, max_transaction_retry_time=5)
         return _driver
 
 
